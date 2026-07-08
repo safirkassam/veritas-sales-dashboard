@@ -389,13 +389,18 @@ orders.forEach(o=>{
   const wSum = weights.reduce((a,b)=>a+b,0);
   prodsInCat.forEach((p,i)=>{
     const share = weights[i]/wSum;
+    const catBaseMargin = CAT_MARGIN[o.category];
+    const prodMarginAdj = p.marginAdj;
+    const perOrderWiggle = (rand()-0.5)*0.05;
+    const marginForOrder = catBaseMargin + prodMarginAdj + perOrderWiggle;
+    const profitForOrder = Math.round(o.sales * share * marginForOrder);
     expanded.push({
       ...o,
       product:p.id,
       productName:p.name,
       subcategory:p.subcategory,
       sales: Math.round(o.sales*share),
-      profit: Math.round(o.sales*share*(CAT_MARGIN[o.category]+o.marginAdj + (rand()-0.5)*0.05))
+      profit: profitForOrder
     });
   });
 });
@@ -586,8 +591,13 @@ function render(){
 
   /* ---- customer tiers ---- */
   const byCust = {};
-  data.forEach(d=>{ if(!byCust[d.customer])byCust[d.customer]={sales:0}; byCust[d.customer].sales+=d.sales; });
-  const sortedCusts = Object.values(byCust).sort((a,b)=>b.sales-a.sales);
+  data.forEach(d=>{
+    if(!byCust[d.customer])byCust[d.customer]={sales:0, months:new Set()};
+    byCust[d.customer].sales += d.sales;
+    byCust[d.customer].months.add(d.month);
+  });
+  const custList = Object.entries(byCust).map(([id,c])=>({id, sales:c.sales, orderMonths:c.months.size}));
+  const sortedCusts = custList.slice().sort((a,b)=>b.sales-a.sales);
   const n = sortedCusts.length;
   const top = Math.floor(n*0.15); const mid = Math.floor(n*0.40);
   const tiers = {
@@ -602,8 +612,8 @@ function render(){
   ],{...plotlyLayout,margin:{l:20,r:20,t:10,b:10}});
 
   /* ---- repurchase ---- */
-  const repeat = sortedCusts.filter(c=>c.sales > 0).length;
-  const repeatRate = repeat/Math.max(n,1);
+  const repeatCusts = custList.filter(c=>c.orderMonths > 1).length;
+  const repeatRate = n>0 ? repeatCusts/n : 0;
   Plotly.react("chart-repurchase",[
     {x:["Repeat (2+)","Single purchase"],y:[repeatRate*100,(1-repeatRate)*100],type:"bar",
      marker:{color:["#08c0b1","#f1b56c"]},
