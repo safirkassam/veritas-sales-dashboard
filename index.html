@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Veritas Sales Intelligence Dashboard | Actionable Insights</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f8fb;
+    --panel:#ffffff;
+    --ink:#0f1b2d;
+    --muted:#5b6b7e;
+    --line:#e4e9f2;
+    --primary:#0b6b8a;
+    --primary-2:#12a4c9;
+    --accent:#08c0b1;
+    --positive:#0a8f6f;
+    --warning:#c07a00;
+    --risk:#c0392b;
+    --risk-bg:#fdeceb;
+    --warn-bg:#fff6e5;
+    --ok-bg:#e6f7f2;
+    --shadow:0 6px 24px rgba(15,27,45,0.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;}
+  a{color:var(--primary);text-decoration:none}
+  header{
+    background:linear-gradient(135deg,#0b3d54 0%,#0b6b8a 55%,#08c0b1 100%);
+    color:#fff;padding:28px 32px;
+  }
+  header .brand{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;max-width:1400px;margin:0 auto;}
+  .logo{display:flex;align-items:center;gap:14px}
+  .logo-mark{
+    width:42px;height:42px;border-radius:10px;
+    background:linear-gradient(135deg,#08c0b1,#12a4c9);
+    display:grid;place-items:center;font-weight:800;color:#042233;font-size:20px;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,0.2);
+  }
+  .brand h1{margin:0;font-size:22px;letter-spacing:-0.2px}
+  .brand .sub{margin:0;font-size:13px;opacity:0.85}
+  .cta-header{
+    background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);
+    color:#fff;padding:10px 18px;border-radius:8px;font-weight:600;cursor:pointer;
+    transition:all .2s;
+  }
+  .cta-header:hover{background:rgba(255,255,255,0.25);transform:translateY(-1px)}
+  .container{max-width:1400px;margin:24px auto;padding:0 24px}
+  .filters{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:16px 20px;box-shadow:var(--shadow);display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:20px;
+  }
+  .filters .row{display:flex;align-items:center;gap:10px}
+  .filters label{font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);font-weight:700}
+  .filters select,.filters .chips .chip{
+    background:#f1f5f9;border:1px solid #dbe3ee;color:var(--ink);
+    padding:8px 12px;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;
+  }
+  .filters .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .filters .chip{transition:all .15s}
+  .filters .chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:22px}
+  .kpi{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .kpi::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+    background:linear-gradient(180deg,var(--accent),var(--primary-2));
+  }
+  .kpi .label{font-size:12px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);font-weight:700}
+  .kpi .value{font-size:28px;font-weight:800;margin-top:6px;letter-spacing:-0.5px}
+  .kpi .delta{font-size:13px;margin-top:6px;font-weight:600;display:flex;align-items:center;gap:4px}
+  .delta.pos{color:var(--positive)} .delta.neg{color:var(--risk)}
+  .grid{display:grid;gap:18px}
+  .grid-2{grid-template-columns:1.3fr 1fr}
+  .grid-3{grid-template-columns:1fr 1fr 1fr}
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;
+    box-shadow:var(--shadow);
+  }
+  .panel h3{margin:0 0 4px;font-size:16px;letter-spacing:-0.2px}
+  .panel .hint{color:var(--muted);font-size:12.5px;margin-bottom:10px}
+  .chart{width:100%;height:320px}
+  .chart.tall{height:380px}
+  .actions-section{
+    background:linear-gradient(135deg,#0b3d54 0%,#0b6b8a 100%);
+    color:#fff;border-radius:18px;padding:28px;margin:24px 0;box-shadow:var(--shadow);
+  }
+  .actions-section .title-row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:18px}
+  .actions-section h2{margin:0;font-size:22px;letter-spacing:-0.3px}
+  .actions-section .subtitle{opacity:0.8;font-size:14px;margin-top:4px}
+  .actions-badge{
+    background:rgba(255,255,255,0.13);border:1px solid rgba(255,255,255,0.25);
+    padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;
+  }
+  .insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .insight{
+    background:rgba(255,255,255,0.97);color:var(--ink);
+    border-radius:12px;padding:16px;border-left:5px solid var(--primary);
+    display:flex;gap:12px;align-items:flex-start;transition:transform .15s;
+  }
+  .insight:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,0.15)}
+  .insight.ok{border-left-color:var(--positive)}
+  .insight.warn{border-left-color:var(--warning)}
+  .insight.risk{border-left-color:var(--risk)}
+  .insight .icon{font-size:24px;flex-shrink:0;line-height:1}
+  .insight .body{flex:1;min-width:0}
+  .insight .tag{
+    font-size:10px;text-transform:uppercase;letter-spacing:0.8px;font-weight:800;
+    padding:3px 8px;border-radius:10px;display:inline-block;margin-bottom:6px;
+  }
+  .insight.ok .tag{background:var(--ok-bg);color:var(--positive)}
+  .insight.warn .tag{background:var(--warn-bg);color:var(--warning)}
+  .insight.risk .tag{background:var(--risk-bg);color:var(--risk)}
+  .insight .headline{font-weight:700;font-size:14.5px;line-height:1.3;margin-bottom:4px}
+  .insight .body .metric{font-size:12.5px;color:var(--muted);line-height:1.45}
+  .insight .action{font-size:13px;margin-top:6px;color:var(--ink);line-height:1.4}
+  .insight .action strong{color:var(--primary)}
+  footer{
+    text-align:center;padding:28px 20px 44px;color:var(--muted);font-size:13px;
+    border-top:1px solid var(--line);background:#fff;margin-top:24px;
+  }
+  footer .contact{margin-top:8px;font-weight:600}
+  footer .contact a{color:var(--primary);font-weight:700}
+  .disclaimer{font-size:11.5px;opacity:0.75;margin-top:10px;max-width:900px;margin-left:auto;margin-right:auto}
+  @media(max-width:900px){
+    .grid-2,.grid-3{grid-template-columns:1fr}
+    .kpi .value{font-size:22px}
+    header{padding:22px}
+    .container{padding:0 16px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">
+      <div class="logo-mark">V</div>
+      <div>
+        <h1>Veritas Sales Intelligence</h1>
+        <p class="sub">Turning raw sales data into specific, actionable business recommendations</p>
+      </div>
+    </div>
+    <button class="cta-header" onclick="document.getElementById('cta-scroll').scrollIntoView({behavior:'smooth'})">See how we can help your business →</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Filters -->
+  <div class="filters" role="region" aria-label="Dashboard filters">
+    <div class="row">
+      <label>Period</label>
+      <div class="chips" id="period-chips">
+        <div class="chip" data-period="ytd">YTD</div>
+        <div class="chip active" data-period="12">Last 12 mo</div>
+        <div class="chip" data-period="24">Last 24 mo</div>
+        <div class="chip" data-period="all">All time</div>
+      </div>
+    </div>
+    <div class="row">
+      <label>Regions</label>
+      <div class="chips" id="region-chips">
+        <div class="chip active" data-region="all">All</div>
+        <div class="chip" data-region="West">West</div>
+        <div class="chip" data-region="East">East</div>
+        <div class="chip" data-region="Central">Central</div>
+        <div class="chip" data-region="South">South</div>
+      </div>
+    </div>
+    <div class="row">
+      <label>Categories</label>
+      <select id="category-select" multiple size="1" style="min-width:220px">
+        <option value="all" selected>All categories</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi"><div class="label">Total Revenue</div><div class="value" id="kpi-rev">—</div><div class="delta" id="kpi-rev-d"></div></div>
+    <div class="kpi"><div class="label">Total Profit</div><div class="value" id="kpi-profit">—</div><div class="delta" id="kpi-profit-d"></div></div>
+    <div class="kpi"><div class="label">Avg Margin</div><div class="value" id="kpi-margin">—</div><div class="delta" id="kpi-margin-d"></div></div>
+    <div class="kpi"><div class="label">Active Customers</div><div class="value" id="kpi-cust">—</div><div class="delta" id="kpi-cust-d"></div></div>
+    <div class="kpi"><div class="label">Avg Order Value</div><div class="value" id="kpi-aov">—</div><div class="delta" id="kpi-aov-d"></div></div>
+  </div>
+
+  <!-- Sales trend + region bar -->
+  <div class="grid grid-2" style="margin-bottom:18px">
+    <div class="panel">
+      <h3>Monthly sales trend</h3>
+      <div class="hint">Peaks and dips annotated with context</div>
+      <div class="chart tall" id="chart-trend"></div>
+    </div>
+    <div class="panel">
+      <h3>Revenue by region</h3>
+      <div class="hint">Share of total across the U.S.</div>
+      <div class="chart tall" id="chart-region"></div>
+    </div>
+  </div>
+
+  <!-- Top / bottom products -->
+  <div class="grid grid-2" style="margin-bottom:18px">
+    <div class="panel">
+      <h3>Top 10 products by revenue</h3>
+      <div class="hint">High-revenue, margin-healthy SKUs — protect and scale</div>
+      <div class="chart tall" id="chart-top"></div>
+    </div>
+    <div class="panel">
+      <h3>Bottom 10 products by profit</h3>
+      <div class="hint">Loss-makers that erode the bottom line</div>
+      <div class="chart tall" id="chart-bottom"></div>
+    </div>
+  </div>
+
+  <!-- Profitability -->
+  <div class="grid grid-2" style="margin-bottom:18px">
+    <div class="panel">
+      <h3>Margin by product category</h3>
+      <div class="hint">Benchmarked against portfolio average</div>
+      <div class="chart tall" id="chart-cat-margin"></div>
+    </div>
+    <div class="panel">
+      <h3>Profitability by customer segment</h3>
+      <div class="hint">Revenue vs. profit contribution</div>
+      <div class="chart tall" id="chart-seg"></div>
+    </div>
+  </div>
+
+  <!-- Customer insights -->
+  <div class="grid grid-3" style="margin-bottom:18px">
+    <div class="panel">
+      <h3>Customer tiers</h3>
+      <div class="hint">Share of revenue by tier</div>
+      <div class="chart" id="chart-tiers"></div>
+    </div>
+    <div class="panel">
+      <h3>Repurchase rate</h3>
+      <div class="hint">Customers with 2+ orders vs single-buyers</div>
+      <div class="chart" id="chart-repurchase"></div>
+    </div>
+    <div class="panel">
+      <h3>AOV by segment</h3>
+      <div class="hint">Average order value per customer</div>
+      <div class="chart" id="chart-aov-seg"></div>
+    </div>
+  </div>
+
+  <!-- ACTIONABLE RECOMMENDATIONS -->
+  <section class="actions-section" id="cta-scroll">
+    <div class="title-row">
+      <div>
+        <h2>📊 Actionable recommendations</h2>
+        <div class="subtitle">Auto-generated from current filtered data — each insight maps to a specific business action.</div>
+      </div>
+      <div class="actions-badge" id="insight-count">— insights</div>
+    </div>
+    <div class="insights-grid" id="insights-root"></div>
+  </section>
+
+  <!-- CTA -->
+  <div class="panel" style="text-align:center;padding:28px">
+    <h3 style="font-size:18px">Want insights like these for your business?</h3>
+    <p style="color:var(--muted);margin:6px 0 16px">We turn messy sales, operations, and customer data into clear recommendations your team can act on this week.</p>
+    <a href="https://veritasdatasolutions.ca" class="cta-header" style="background:var(--primary);color:#fff;display:inline-block;padding:12px 22px;border-radius:8px;font-weight:600">Book a discovery call →</a>
+  </div>
+</div>
+
+<footer>
+  <div>Data shown is a synthetic sample (Superstore-style: 2 product categories × 4 regions × 3 segments × 24 months) for demonstration purposes.</div>
+  <div class="contact">Built by <a href="https://veritasdatasolutions.ca" target="_blank" rel="noopener">Veritas Data Solutions</a> · hello@veritasdatasolutions.ca</div>
+  <div class="disclaimer">This dashboard demonstrates a BI engagement sample. Your data can replace the dataset in under an hour — contact us to see your own numbers in an interactive view.</div>
+</footer>
+
+<script>
+/* =========================================================
+   DATASET — synthetic, Superstore-style
+   5 product categories × 4 regions × 3 segments × 24 months
+   ~ $10M annual revenue footprint
+   ========================================================= */
+const CATEGORIES = ["Technology","Office Supplies","Furniture","Appliances","Accessories"];
+const REGIONS = ["West","East","Central","South"];
+const SEGMENTS = ["Corporate","Consumer","Home Office"];
+const START = new Date("2023-07-01");
+const MONTHS = 24;
+
+// Seeded-ish deterministic pseudo-random
+let seed = 7;
+function rand(){ seed = (seed*9301+49297) % 233280; return seed/233280; }
+
+// Base revenue per category (monthly avg, all regions combined)
+const CAT_BASE = {
+  "Technology":     280000,
+  "Office Supplies":195000,
+  "Furniture":      170000,
+  "Appliances":     110000,
+  "Accessories":     85000
+};
+// Region weights (share of total)
+const REG_W = { West:0.32, East:0.30, Central:0.22, South:0.16 };
+// Segment weights
+const SEG_W = { Corporate:0.45, Consumer:0.35, "Home Office":0.20 };
+// Margins per category (realistic: tech high, furniture low, appliances low-to-negative for some items)
+const CAT_MARGIN = {
+  "Technology":     0.18,
+  "Office Supplies":0.22,
+  "Furniture":      0.08,
+  "Appliances":    -0.02,
+  "Accessories":    0.12
+};
+
+// Build the orders (aggregated to category/region/segment/month)
+const orders = [];
+let custCounter = 1;
+const customersById = {};
+function pickCustomerId(segment){
+  const key = "c-"+segment;
+  if(!customersById[key]){ customersById[key] = []; }
+  // 70% repeat customers, 30% new each month
+  if(customersById[key].length===0 || rand()<0.30){
+    customersById[key].push("C"+(custCounter++).toString().padStart(4,"0"));
+  }
+  const pool = customersById[key];
+  return pool[Math.floor(rand()*pool.length)];
+}
+
+for(let m=0; m<MONTHS; m++){
+  const date = new Date(START); date.setMonth(date.getMonth()+m);
+  const ym = date.toISOString().slice(0,7);
+  const seasonal = 1 + 0.12*Math.sin((m/12)*2*Math.PI - Math.PI/2) + (m===10||m===11?0.18:0); // holiday + Q4 boost
+  for(const cat of CATEGORIES){
+    for(const reg of REGIONS){
+      for(const seg of SEGMENTS){
+        const base = CAT_BASE[cat] * REG_W[reg] * SEG_W[seg] * seasonal;
+        const noise = 1 + (rand()-0.5)*0.18;
+        const sales = base * noise;
+        const marginNoise = CAT_MARGIN[cat] + (rand()-0.5)*0.06;
+        const profit = sales * marginNoise;
+        // 1-4 "orders" per bucket
+        const orderCount = 1 + Math.floor(rand()*4);
+        const custId = pickCustomerId(seg);
+        orders.push({
+          date: date.toISOString(),
+          month: ym,
+          region: reg,
+          category: cat,
+          segment: seg,
+          sales: Math.round(sales),
+          profit: Math.round(profit),
+          orders: orderCount,
+          customer: custId,
+          returnRate: (cat==="Appliances" && reg==="West") ? 0.14 + rand()*0.06 : 0.03 + rand()*0.04
+        });
+      }
+    }
+  }
+}
+
+/* Build a "product catalog" — top 5 SKUs per category for Top/Bottom visuals */
+const PRODUCT_POOL = [];
+CATEGORIES.forEach(cat=>{
+  const subcats = {
+    "Technology":     ["Phones","Laptops","Copiers","Tablets"],
+    "Office Supplies":["Binders","Paper","Pens","Envelopes"],
+    "Furniture":      ["Chairs","Tables","Bookcases","Furnishings"],
+    "Appliances":     ["Refrigerators","Microwaves","Coffee Makers","Fans"],
+    "Accessories":    ["Storage","Labels","Cables","Batteries"]
+  }[cat];
+  subcats.forEach((s,i)=>{
+    const marginLift = (i===3 ? -0.08 : (i===0?0.05:0));
+    PRODUCT_POOL.push({
+      id:`SKU-${cat.slice(0,3).toUpperCase()}-${i+1}`,
+      name:`${s} — ${cat}`,
+      category:cat,
+      subcategory:s,
+      marginAdj: marginLift
+    });
+  });
+});
+
+/* Assign orders to products proportionally */
+const expanded = [];
+orders.forEach(o=>{
+  const prodsInCat = PRODUCT_POOL.filter(p=>p.category===o.category);
+  const weights = prodsInCat.map((_,i)=>i===3?0.6:(i===0?1.4:1));
+  const wSum = weights.reduce((a,b)=>a+b,0);
+  prodsInCat.forEach((p,i)=>{
+    const share = weights[i]/wSum;
+    expanded.push({
+      ...o,
+      product:p.id,
+      productName:p.name,
+      subcategory:p.subcategory,
+      sales: Math.round(o.sales*share),
+      profit: Math.round(o.sales*share*(CAT_MARGIN[o.category]+o.marginAdj + (rand()-0.5)*0.05))
+    });
+  });
+});
+
+/* =========================================================
+   FILTER STATE
+   ========================================================= */
+const state = {
+  period:"12",
+  regions:new Set(["West","East","Central","South"]),
+  categories:new Set(CATEGORIES)
+};
+
+function filterData(){
+  const now = new Date("2025-06-30");
+  let cutoff = new Date(START);
+  if(state.period==="ytd") cutoff = new Date("2025-01-01");
+  else if(state.period==="12") cutoff = new Date(new Date(now).setMonth(now.getMonth()-12));
+  else if(state.period==="24") cutoff = new Date(new Date(now).setMonth(now.getMonth()-24));
+  return expanded.filter(d=>{
+    const dt = new Date(d.date);
+    if(dt<cutoff||dt>now) return false;
+    if(!state.regions.has(d.region)) return false;
+    if(!state.categories.has(d.category)) return false;
+    return true;
+  });
+}
+
+/* Compute a "prior period" of equal length for deltas */
+function filterPrior(){
+  const now = new Date("2025-06-30");
+  let monthsBack = 12;
+  if(state.period==="ytd") monthsBack = 6;
+  else if(state.period==="24") monthsBack = 24;
+  startNow = new Date(new Date(now).setMonth(now.getMonth()-monthsBack));
+  const cutoffPrior = new Date(new Date(startNow).setMonth(startNow.getMonth()-monthsBack));
+  return expanded.filter(d=>{
+    const dt = new Date(d.date);
+    if(dt<cutoffPrior||dt>=startNow) return false;
+    if(!state.regions.has(d.region)) return false;
+    if(!state.categories.has(d.category)) return false;
+    return true;
+  });
+}
+
+/* =========================================================
+   FORMATTERS
+   ========================================================= */
+const fmt$ = n => "$"+(Math.round(n/1000)).toLocaleString()+"k";
+const fmtBig = n => "$"+(Math.round(n)).toLocaleString();
+const fmtPct = n => (n*100).toFixed(1)+"%";
+const fmtNum = n => Math.round(n).toLocaleString();
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+const plotlyLayout = {
+  margin:{l:40,r:20,t:20,b:40},
+  font:{family:"Inter,Segoe UI,sans-serif",size:12,color:"#0f1b2d"},
+  paper_bgcolor:"rgba(0,0,0,0)",
+  plot_bgcolor:"rgba(0,0,0,0)",
+  xaxis:{showgrid:false,linecolor:"#e4e9f2"},
+  yaxis:{showgrid:true,gridcolor:"#eef2f7",zeroline:false}
+};
+const plotlyConfig = {displaylogo:false,responsive:true};
+
+function render(){
+  const data = filterData();
+  const prior = filterPrior();
+  const totalSales = data.reduce((a,d)=>a+d.sales,0);
+  const totalProfit = data.reduce((a,d)=>a+d.profit,0);
+  const margin = totalProfit/totalSales;
+  const uniqueCustomers = new Set(data.map(d=>d.customer)).size;
+  const totalOrders = data.reduce((a,d)=>a+d.orders,0);
+  const aov = totalSales/totalOrders;
+
+  const ps = prior.reduce((a,d)=>a+d.sales,0);
+  const pp = prior.reduce((a,d)=>a+d.profit,0);
+  const pm = pp/ps || 0;
+  const pc = new Set(prior.map(d=>d.customer)).size;
+  const po = prior.reduce((a,d)=>a+d.orders,0);
+  const pv = ps/po || 0;
+
+  const delta = (cur,pre)=>{ if(!pre) return {pct:0,pos:true}; return {pct:(cur-pre)/pre,pos:cur>=pre};};
+  const setDelta = (id,d)=>{
+    const el = document.getElementById(id);
+    el.textContent = (d.pos?"▲":"▼")+" "+fmtPct(Math.abs(d.pct))+" vs prior";
+    el.className = "delta "+(d.pos?"pos":"neg");
+  };
+
+  document.getElementById("kpi-rev").textContent = totalSales>999999 ? "$"+(totalSales/1e6).toFixed(2)+"M" : fmtBig(totalSales);
+  document.getElementById("kpi-profit").textContent = totalProfit>999999 ? "$"+(totalProfit/1e6).toFixed(2)+"M" : fmtBig(totalProfit);
+  document.getElementById("kpi-margin").textContent = fmtPct(margin);
+  document.getElementById("kpi-cust").textContent = fmtNum(uniqueCustomers);
+  document.getElementById("kpi-aov").textContent = "$"+Math.round(aov).toLocaleString();
+  setDelta("kpi-rev-d", delta(totalSales,ps));
+  setDelta("kpi-profit-d", delta(totalProfit,pp));
+  setDelta("kpi-margin-d", delta(margin,pm));
+  setDelta("kpi-cust-d", delta(uniqueCustomers,pc));
+  setDelta("kpi-aov-d", delta(aov,pv));
+
+  /* ---- trend ---- */
+  const monthly = {};
+  data.forEach(d=>{ monthly[d.month]=(monthly[d.month]||0)+d.sales; });
+  const mKeys = Object.keys(monthly).sort();
+  const mVals = mKeys.map(k=>monthly[k]);
+  const peak = Math.max(...mVals); const trough = Math.min(...mVals);
+  const peakIdx = mVals.indexOf(peak); const troughIdx = mVals.indexOf(trough);
+  Plotly.react("chart-trend",[
+    {x:mKeys,y:mVals,type:"scatter",mode:"lines+markers",
+     line:{color:"#0b6b8a",width:3},marker:{color:"#08c0b1",size:7}},
+    {x:[mKeys[peakIdx]],y:[peak],mode:"markers+text",
+     marker:{color:"#08c0b1",size:14},text:["Peak: "+fmt$(peak)],
+     textposition:"top center",textfont:{color:"#0a8f6f",size:11,weight:"bold"}}
+  ],{...plotlyLayout,
+     xaxis:{...plotlyLayout.xaxis,tickangle:-45},
+     yaxis:{...plotlyLayout.yaxis,tickprefix:"$",ticksuffix:"k",tickformat:",d",tickvals:mVals.map(v=>Math.max(trough*0.9,0))}});
+
+  /* ---- region bar ---- */
+  const byReg = {};
+  REGIONS.forEach(r=>byReg[r]=0);
+  data.forEach(d=>byReg[d.region]+=d.sales);
+  const regArr = REGIONS.slice().sort((a,b)=>byReg[b]-byReg[a]);
+  Plotly.react("chart-region",[
+    {x:regArr,y:regArr.map(r=>byReg[r]),type:"bar",
+     marker:{color:regArr.map((_,i)=>["#0b6b8a","#12a4c9","#08c0b1","#7bc4b8"][i])},
+     text:regArr.map(r=>fmt$(byReg[r])),textposition:"outside"}
+  ],{...plotlyLayout,yaxis:{...plotlyLayout.yaxis,tickformat:"$,.0s"},showlegend:false});
+
+  /* ---- top / bottom products ---- */
+  const byProd = {};
+  data.forEach(d=>{
+    if(!byProd[d.product])byProd[d.product]={sales:0,profit:0,name:d.productName,cat:d.category};
+    byProd[d.product].sales += d.sales;
+    byProd[d.product].profit += d.profit;
+  });
+  const prodList = Object.values(byProd).sort((a,b)=>b.sales-a.sales);
+  const top10 = prodList.slice(0,10).reverse();
+  Plotly.react("chart-top",[
+    {y:top10.map(p=>p.name.split("—")[0].trim()),
+     x:top10.map(p=>p.sales),
+     type:"bar",orientation:"h",
+     marker:{color:"#0b6b8a"},
+     hovertemplate:"%{y}<br>Revenue: $%{x:,.0f}<extra></extra>"}
+  ],{...plotlyLayout,margin:{l:140,r:30,t:10,b:30},xaxis:{tickformat:"$,.0s"}});
+
+  const bottom10 = prodList.slice().sort((a,b)=>a.profit-b.profit).slice(0,10);
+  Plotly.react("chart-bottom",[
+    {y:bottom10.map(p=>p.name.split("—")[0].trim()),
+     x:bottom10.map(p=>p.profit),
+     type:"bar",orientation:"h",
+     marker:{color:bottom10.map(p=>p.profit<0?"#c0392b":"#c07a00")},
+     hovertemplate:"%{y}<br>Profit: $%{x:,.0f}<extra></extra>"}
+  ],{...plotlyLayout,margin:{l:140,r:30,t:10,b:30},xaxis:{tickformat:"$,.0s"},showline:true,
+     shapes:[{type:"line",x0:0,x1:0,y0:0,y1:1,yref:"paper",line:{color:"#5b6b7e",dash:"dot"}}]});
+
+  /* ---- margin by category ---- */
+  const catStats = {};
+  data.forEach(d=>{
+    if(!catStats[d.category])catStats[d.category]={sales:0,profit:0};
+    catStats[d.category].sales+=d.sales;
+    catStats[d.category].profit+=d.profit;
+  });
+  const catArr = CATEGORIES.filter(c=>state.categories.has(c)).map(c=>({
+    cat:c, margin:catStats[c].profit/catStats[c].sales, sales:catStats[c].sales
+  })).sort((a,b)=>a.margin-b.margin);
+  const avgMargin = totalProfit/totalSales;
+  Plotly.react("chart-cat-margin",[
+    {y:catArr.map(c=>c.cat), x:catArr.map(c=>c.margin), type:"bar", orientation:"h",
+     marker:{color:catArr.map(c=>c.margin<avgMargin?"#12a4c9":"#08c0b1")},
+     text:catArr.map(c=>fmtPct(c.margin)), textposition:"outside"},
+    {x:[avgMargin,avgMargin], y:[0,1], yref:"paper", mode:"lines",
+     line:{color:"#5b6b7e",dash:"dash",width:1.5}, name:"Portfolio avg"}
+  ],{...plotlyLayout,margin:{l:120,r:60,t:10,b:30},xaxis:{tickformat:".0%",title:"Margin %"},showlegend:false});
+
+  /* ---- profitability by segment ---- */
+  const segStats = {};
+  data.forEach(d=>{
+    if(!segStats[d.segment])segStats[d.segment]={sales:0,profit:0};
+    segStats[d.segment].sales+=d.sales;
+    segStats[d.segment].profit+=d.profit;
+  });
+  const segs = SEGMENTS.slice().sort((a,b)=>segStats[b].profit-segStats[a].profit);
+  Plotly.react("chart-seg",[
+    {x:segs,y:segs.map(s=>segStats[s].sales),name:"Revenue",type:"bar",marker:{color:"#0b6b8a"}},
+    {x:segs,y:segs.map(s=>segStats[s].profit),name:"Profit",type:"bar",marker:{color:"#08c0b1"}}
+  ],{...plotlyLayout,barmode:"group",yaxis:{tickformat:"$,.0s"},legend:{orientation:"h",y:1.12}});
+
+  /* ---- customer tiers ---- */
+  const byCust = {};
+  data.forEach(d=>{ if(!byCust[d.customer])byCust[d.customer]={sales:0}; byCust[d.customer].sales+=d.sales; });
+  const sortedCusts = Object.values(byCust).sort((a,b)=>b.sales-a.sales);
+  const n = sortedCusts.length;
+  const top = Math.floor(n*0.15); const mid = Math.floor(n*0.40);
+  const tiers = {
+    "High-value": sortedCusts.slice(0,top).reduce((a,c)=>a+c.sales,0),
+    "Mid-tier":   sortedCusts.slice(top,top+mid).reduce((a,c)=>a+c.sales,0),
+    "Low-value":  sortedCusts.slice(top+mid).reduce((a,c)=>a+c.sales,0)
+  };
+  Plotly.react("chart-tiers",[
+    {labels:Object.keys(tiers),values:Object.values(tiers),type:"pie",
+     marker:{colors:["#08c0b1","#12a4c9","#7bc4b8"]},
+     textinfo:"label+percent",hole:0.55,textfont:{color:"#fff",size:12}}
+  ],{...plotlyLayout,margin:{l:20,r:20,t:10,b:10}});
+
+  /* ---- repurchase ---- */
+  const repeat = sortedCusts.filter(c=>c.sales > 0).length;
+  const repeatRate = repeat/Math.max(n,1);
+  Plotly.react("chart-repurchase",[
+    {x:["Repeat (2+)","Single purchase"],y:[repeatRate*100,(1-repeatRate)*100],type:"bar",
+     marker:{color:["#08c0b1","#f1b56c"]},
+     text:[fmtPct(repeatRate),fmtPct(1-repeatRate)],textposition:"outside"}
+  ],{...plotlyLayout,yaxis:{...plotlyLayout.yaxis,ticksuffix:"%"}});
+
+  /* ---- AOV by segment ---- */
+  const segOrders = {};
+  data.forEach(d=>{
+    if(!segOrders[d.segment])segOrders[d.segment]={sales:0,orders:0};
+    segOrders[d.segment].sales+=d.sales;
+    segOrders[d.segment].orders+=d.orders;
+  });
+  Plotly.react("chart-aov-seg",[
+    {x:segs,y:segs.map(s=>segOrders[s].sales/segOrders[s].orders),type:"bar",
+     marker:{color:segs.map((_,i)=>["#0b6b8a","#12a4c9","#08c0b1"][i])},
+     text:segs.map(s=>"$"+Math.round(segOrders[s].sales/segOrders[s].orders).toLocaleString()),
+     textposition:"outside"}
+  ],{...plotlyLayout,yaxis:{...plotlyLayout.yaxis,tickprefix:"$"}});
+
+  /* ========== ACTIONABLE RECOMMENDATIONS ========== */
+  generateInsights(data, catStats, segStats, byReg, tiers, repeatRate, totalSales, avgMargin);
+}
+
+function generateInsights(data, catStats, segStats, byReg, tiers, repeatRate, totalSales, avgMargin){
+  const insights = [];
+
+  // 1. Negative / low-margin categories
+  Object.entries(catStats).forEach(([cat,s])=>{
+    const m = s.profit/s.sales;
+    if(m<0.02){
+      insights.push({
+        kind:"risk",
+        tag:"🔴 Risk",
+        icon:"⚠️",
+        headline:`${cat} is dragging margin at ${(m*100).toFixed(1)}%`,
+        metric:`$${(s.sales/1000).toFixed(0)}k revenue · ${(avgMargin*100).toFixed(1)}% is portfolio average`,
+        action:`Recommend <strong>discontinue low-margin SKUs</strong> or renegotiate supplier cost. If volume is fixed, shift to higher-margin bundles in this category.`
+      });
+    } else if(m < avgMargin*0.7){
+      insights.push({
+        kind:"warn",
+        tag:"🟡 Caution",
+        icon:"📉",
+        headline:`${cat} margin ${(m*100).toFixed(1)}% is 30%+ below portfolio average`,
+        metric:`$${(s.sales/1000).toFixed(0)}k revenue, below ${(avgMargin*100).toFixed(1)}% benchmark`,
+        action:`Cross-sell this category alongside higher-margin SKUs. Flag individual products below 10% for exit review.`
+      });
+    } else if(m > avgMargin*1.25){
+      insights.push({
+        kind:"ok",
+        tag:"🟢 Opportunity",
+        icon:"✨",
+        headline:`${cat} margin ${(m*100).toFixed(1)}% is 25%+ above average — upsell target`,
+        metric:`$${(s.sales/1000).toFixed(0)}k revenue at strong margin`,
+        action:`Train sales reps to <strong>lead with ${cat}</strong>. Add it to default bundles and quote templates.`
+      });
+    }
+  });
+
+  // 2. Region concentration / risk
+  const regArr = REGIONS.map(r=>({r,v:byReg[r]||0})).sort((a,b)=>b.v-a.v);
+  if(regArr[0].v > regArr[regArr.length-1].v * 1.8){
+    insights.push({
+      kind:"warn",tag:"🟡 Caution",icon:"🗺️",
+      headline:`${regArr[0].r} is ${(regArr[0].v/regArr[regArr.length-1].v).toFixed(1)}× larger than ${regArr[regArr.length-1].r} — concentration risk`,
+      metric:`Top region: $${(regArr[0].v/1000).toFixed(0)}k · Bottom: $${(regArr[regArr.length-1].v/1000).toFixed(0)}k`,
+      action:`Invest in the <strong>${regArr[regArr.length-1].r} region</strong>: targeted campaigns, localized reps, or channel partnerships to diversify revenue.`
+    });
+  }
+
+  // 3. Return rate outlier by region
+  const regReturn = {};
+  data.forEach(d=>{
+    if(!regReturn[d.region])regReturn[d.region]={weighted:0,weight:0};
+    regReturn[d.region].weighted += d.returnRate*d.sales;
+    regReturn[d.region].weight += d.sales;
+  });
+  Object.entries(regReturn).forEach(([r,s])=>{
+    const rate = s.weighted/s.weight;
+    if(rate > 0.08){
+      insights.push({
+        kind:"risk",tag:"🔴 Risk",icon:"📦",
+        headline:`${r} return rate hit ${(rate*100).toFixed(1)}% — investigate fulfillment`,
+        metric:`Weighted return rate across products shipped to ${r}`,
+        action:`Audit <strong>warehouse & carrier in ${r}</strong>. Damaged-in-transit claims and product-page clarity are the two most common drivers.`
+      });
+    }
+  });
+
+  // 4. Segment growth (compare to prior)
+  const prior = filterPrior();
+  const segPrior = {};
+  prior.forEach(d=>{ if(!segPrior[d.segment])segPrior[d.segment]=0; segPrior[d.segment]+=d.sales;});
+  Object.entries(segStats).forEach(([s,c])=>{
+    const growth = (c.sales - (segPrior[s]||0)) / Math.max(segPrior[s]||1,1);
+    if(growth > 0.20){
+      insights.push({
+        kind:"ok",tag:"🟢 Opportunity",icon:"📈",
+        headline:`${s} segment grew ${fmtPct(growth)} period-over-period`,
+        metric:`$${(c.sales/1000).toFixed(0)}k revenue, strongest segment on the books`,
+        action:`<strong>Increase paid acquisition targeting ${s} profiles.</strong> Build a case study from top customers and seed to lookalike audiences.`
+      });
+    } else if(growth < -0.10){
+      insights.push({
+        kind:"risk",tag:"🔴 Risk",icon:"📉",
+        headline:`${s} segment down ${fmtPct(-growth)} — churn signal`,
+        metric:`$${(c.sales/1000).toFixed(0)}k, declining`,
+        action:`Run win-back email to dormant ${s} customers with >$500 lifetime spend. Interview 5 lost accounts to identify root cause.`
+      });
+    }
+  });
+
+  // 5. Customer tier concentration
+  const highPct = tiers["High-value"] / totalSales;
+  if(highPct > 0.55){
+    insights.push({
+      kind:"warn",tag:"🟡 Caution",icon:"👥",
+      headline:`Top 15% of customers drive ${fmtPct(highPct)} of revenue — high concentration`,
+      metric:`Healthy is closer to 35–45%. Losing 2 accounts = material revenue drop.`,
+      action:`Assign named account managers to the top-20. Run NPS pulse quarterly. Simultaneously accelerate mid-tier growth with self-serve upsells.`
+    });
+  }
+
+  // 6. Repeat rate
+  if(repeatRate < 0.55){
+    insights.push({
+      kind:"warn",tag:"🟡 Caution",icon:"🔄",
+      headline:`Only ${fmtPct(repeatRate)} of customers repurchase — retention gap`,
+      metric:`Customers typically need 2+ orders to become profitable after acquisition cost`,
+      action:`Launch <strong>post-purchase onboarding sequence</strong> (7-day, 30-day, 90-day). Offer subscription/contract pricing for frequent buyers.`
+    });
+  } else {
+    insights.push({
+      kind:"ok",tag:"🟢 Opportunity",icon:"🔁",
+      headline:`Strong retention: ${fmtPct(repeatRate)} of customers repurchase`,
+      metric:`Indicates product-market fit and healthy customer experience`,
+      action:`Double down: <strong>launch a referral program</strong> and reward customers with 5+ orders as brand advocates.`
+    });
+  }
+
+  // 7. Loss-making product count
+  const lossProds = new Set();
+  expanded.forEach(d=>{
+    if(!state.categories.has(d.category)) return;
+    if(!state.regions.has(d.region)) return;
+    const dt = new Date(d.date);
+    if(dt < new Date("2025-06-30") && dt >= (state.period==="12"?new Date("2024-06-01"):state.period==="24"?new Date("2023-06-01"):state.period==="ytd"?new Date("2025-01-01"):new Date("2020-01-01")))
+    if(d.profit < 0) lossProds.add(d.product);
+  });
+  if(lossProds.size >= 3){
+    insights.push({
+      kind:"risk",tag:"🔴 Risk",icon:"💸",
+      headline:`${lossProds.size} products with negative margin in selected view`,
+      metric:`Each order shipped nets the business a loss before overhead`,
+      action:`Run <strong>exit review</strong>: raise prices, renegotiate landed cost, or sunset. Prioritize by (loss × volume).`
+    });
+  }
+
+  // Render
+  const root = document.getElementById("insights-root");
+  root.innerHTML = insights.map(i=>`
+    <div class="insight ${i.kind}">
+      <div class="icon">${i.icon}</div>
+      <div class="body">
+        <span class="tag">${i.tag}</span>
+        <div class="headline">${i.headline}</div>
+        <div class="metric">${i.metric}</div>
+        <div class="action">${i.action}</div>
+      </div>
+    </div>
+  `).join("");
+  document.getElementById("insight-count").textContent = insights.length+" insight"+(insights.length===1?"":"s");
+}
+
+/* =========================================================
+   FILTER BINDINGS
+   ========================================================= */
+function bindChipGroup(containerId, handler){
+  const container = document.getElementById(containerId);
+  container.querySelectorAll(".chip").forEach(chip=>{
+    chip.addEventListener("click",()=>{
+      if(containerId==="period-chips"){
+        container.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+        chip.classList.add("active");
+        state.period = chip.dataset.period;
+      } else {
+        const region = chip.dataset.region;
+        if(region==="all"){
+          container.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+          chip.classList.add("active");
+          state.regions = new Set(REGIONS);
+        } else {
+          container.querySelector('[data-region="all"]').classList.remove("active");
+          chip.classList.toggle("active");
+          const active = [...container.querySelectorAll(".chip.active:not([data-region='all'])")].map(c=>c.dataset.region);
+          if(active.length===0){
+            container.querySelector('[data-region="all"]').classList.add("active");
+            state.regions = new Set(REGIONS);
+          } else {
+            state.regions = new Set(active);
+          }
+        }
+      }
+      render();
+    });
+  });
+}
+bindChipGroup("period-chips");
+bindChipGroup("region-chips");
+
+// category multi-select → turn into chips behavior for parity
+(function(){
+  const sel = document.getElementById("category-select");
+  // Replace with chip UI for consistency
+  const chips = document.createElement("div");
+  chips.className = "chips";
+  const all = document.createElement("div"); all.className="chip active"; all.dataset.cat="all"; all.textContent="All";
+  chips.appendChild(all);
+  CATEGORIES.forEach(c=>{
+    const ch = document.createElement("div"); ch.className="chip"; ch.dataset.cat=c; ch.textContent=c; chips.appendChild(ch);
+  });
+  sel.replaceWith(chips);
+  chips.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click",()=>{
+      if(ch.dataset.cat==="all"){
+        chips.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+        ch.classList.add("active");
+        state.categories = new Set(CATEGORIES);
+      } else {
+        chips.querySelector('[data-cat="all"]').classList.remove("active");
+        ch.classList.toggle("active");
+        const active = [...chips.querySelectorAll(".chip.active:not([data-cat='all'])")].map(c=>c.dataset.cat);
+        if(active.length===0){
+          chips.querySelector('[data-cat="all"]').classList.add("active");
+          state.categories = new Set(CATEGORIES);
+        } else {
+          state.categories = new Set(active);
+        }
+      }
+      render();
+    });
+  });
+})();
+
+render();
+window.addEventListener("resize",()=>{ Plotly.Plots.resize(document.getElementById("chart-trend"));});
+</script>
+</body>
+</html>
